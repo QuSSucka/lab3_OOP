@@ -43,5 +43,17 @@ namespace Lab3_CRM
             _fields.Add(newName, value);              // новое занято — ArgumentException
             _fields.Remove(oldName);                  // старое удаляется только после успешного добавления
         }
+
+        public void CopyTo(IUsrFieldCol target)
+        {
+            if (target == null)
+                throw new System.ArgumentNullException(nameof(target));
+
+            foreach (var field in _fields)
+            {
+                target.Add(field.Key);
+                target.Set(field.Key, field.Value);
+            }
+        }
     }
 }

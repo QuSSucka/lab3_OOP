@@ -45,6 +45,62 @@ namespace Lab3_CRM
             if (subFirm == null)
                 throw new KeyNotFoundException($"Подразделения типа «{type?.Name}» нет.");
             return subFirm;
+
+        }
+
+        public int AddContact(Contact contact, SbFirmType type)
+        {
+            int count = 0;
+            foreach (var subFirm in _sbFirms)
+            {
+                if (subFirm.IsYourType(type))
+                {
+                    subFirm.AddContact(contact);
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        public Contact GetContact(Contact sample)
+        {
+            foreach (var subFirm in _sbFirms)
+            {
+                if (subFirm.ExistContact(sample))
+                    return subFirm.GetContact(sample);
+            }
+            throw new KeyNotFoundException("Такого контакта у фирмы нет.");
+        }
+
+        public IReadOnlyList<Contact> GetContactsByType(ContType type)
+        {
+            return _sbFirms.SelectMany(s => s.GetContactsByType(type)).ToList().AsReadOnly();
+        }
+
+        public bool ExistContact(Contact contact)
+        {
+            return _sbFirms.Any(s => s.ExistContact(contact));
+        }
+
+        public bool ExistContactType(ContType type)
+        {
+            return _sbFirms.Any(s => s.ExistContactType(type));
+        }
+
+        public bool ExistContactInPeriod(DateTime start, DateTime end)
+        {
+            return _sbFirms.Any(s => s.ExistContactInPeriod(start, end));
+        }
+
+        public void CopyTo(ISbFirmCol target)
+        {
+            if (target == null)
+                throw new ArgumentNullException(nameof(target));
+
+            foreach (var subFirm in _sbFirms)
+            {
+                target.Add(subFirm);
+            }
         }
     }
 }

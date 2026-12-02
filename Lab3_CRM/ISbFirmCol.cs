@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System;
 
 namespace Lab3_CRM
 {
@@ -29,5 +30,29 @@ namespace Lab3_CRM
 
         // Подразделение заданного типа (сам объект, не копия). Нет такого — KeyNotFoundException.
         SubFirm GetByType(SbFirmType type);
+
+
+        // Добавить контакт всем подразделениям заданного типа (каждое хранит свою копию).
+        // Возвращает количество подразделений, которым добавлен контакт.
+        int AddContact(Contact contact, SbFirmType type);
+
+        // Хранимый контакт, равный образцу по значению, из любого подразделения.
+        // Нет такого — KeyNotFoundException.
+        Contact GetContact(Contact sample);
+
+        // Все контакты заданного типа из всех подразделений.
+        IReadOnlyList<Contact> GetContactsByType(ContType type);
+
+        // Есть ли такой контакт хотя бы в одном подразделении
+        bool ExistContact(Contact contact);
+
+        // Есть ли хотя бы в одном подразделении контакт заданного типа
+        bool ExistContactType(ContType type);
+
+        // Есть ли хотя бы в одном подразделении контакт, целиком попадающий в период
+        bool ExistContactInPeriod(DateTime start, DateTime end);
+
+        // Перенести все подразделения в другой контейнер (используется при смене способа хранения).
+        void CopyTo(ISbFirmCol target);
     }
 }

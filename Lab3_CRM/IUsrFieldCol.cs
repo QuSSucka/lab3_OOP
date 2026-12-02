@@ -31,5 +31,10 @@ namespace Lab3_CRM
         // Переименовать поле с сохранением значения.
         // Старого поля нет — KeyNotFoundException; новое имя занято — ArgumentException.
         void Rename(string oldName, string newName);
+
+
+        // Перенести все поля (имена и значения) в другой контейнер
+        // (используется при смене способа хранения). Занятое имя в целевом — ArgumentException.
+        void CopyTo(IUsrFieldCol target);
     }
 }

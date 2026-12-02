@@ -100,53 +100,38 @@ namespace Lab3_CRM
             if (contact == null) throw new ArgumentNullException(nameof(contact));
             if (type == null) throw new ArgumentNullException(nameof(type));
 
-            int count = 0;
-            foreach (var subFirm in _sbFirms.Items)
-            {
-                if (subFirm.IsYourType(type))
-                {
-                    subFirm.AddContact(contact);
-                    count++;
-                }
-            }
-            return count;
+            return _sbFirms.AddContact(contact, type);
         }
 
         // Хранимый в фирме контакт, равный образцу по значению (копия, а не сам образец).
         // Ни в одном подразделении такого нет — KeyNotFoundException.
         public Contact GetContact(Contact sample)
         {
-            foreach (var subFirm in _sbFirms.Items)
-            {
-                if (subFirm.ExistContact(sample))
-                    return subFirm.GetContact(sample);
-            }
-            throw new KeyNotFoundException("Такого контакта у фирмы нет.");
+            return _sbFirms.GetContact(sample);
         }
 
         // Все контакты фирмы заданного типа — из всех её подразделений.
-        // Контактов одного типа обычно несколько, поэтому возвращается список.
         public IReadOnlyList<Contact> GetContactsByType(ContType type)
         {
-            return _sbFirms.Items.SelectMany(s => s.GetContactsByType(type)).ToList().AsReadOnly();
+            return _sbFirms.GetContactsByType(type);
         }
 
         // Есть ли такой контакт хотя бы в одном подразделении фирмы
         public bool ExistContact(Contact contact)
         {
-            return _sbFirms.Items.Any(s => s.ExistContact(contact));
+            return _sbFirms.ExistContact(contact);
         }
 
         // Есть ли хотя бы в одном подразделении контакт заданного типа
         public bool ExistContactType(ContType type)
         {
-            return _sbFirms.Items.Any(s => s.ExistContactType(type));
+            return _sbFirms.ExistContactType(type);
         }
 
         // Есть ли хотя бы в одном подразделении контакт, целиком попадающий в период
         public bool ExistContactInPeriod(DateTime start, DateTime end)
         {
-            return _sbFirms.Items.Any(s => s.ExistContactInPeriod(start, end));
+            return _sbFirms.ExistContactInPeriod(start, end);
         }
 
         // ===== Пользовательские поля =====
@@ -178,15 +163,15 @@ namespace Lab3_CRM
             _usrFields.Rename(oldName, newName);
         }
 
+        // ===== Смена способа хранения =====
+        // Перенос данных выполняет старый контейнер (CopyTo); подмена происходит
+        // только после успешного переноса, иначе у фирмы остаётся прежний контейнер.
+
         public void ChangeUsrFieldCol(IUsrFieldCol newCol)
         {
             if (newCol == null) throw new ArgumentNullException(nameof(newCol));
 
-            foreach (var name in _usrFields.Names.ToList())
-            {
-                newCol.Add(name);
-                newCol.Set(name, _usrFields.Get(name));
-            }
+            _usrFields.CopyTo(newCol);
             _usrFields = newCol;
         }
 
@@ -194,10 +179,7 @@ namespace Lab3_CRM
         {
             if (newCol == null) throw new ArgumentNullException(nameof(newCol));
 
-            foreach (var subFirm in _sbFirms.Items.ToList())
-            {
-                newCol.Add(subFirm);
-            }
+            _sbFirms.CopyTo(newCol);
             _sbFirms = newCol;
         }
     }

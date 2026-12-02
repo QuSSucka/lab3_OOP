@@ -51,5 +51,16 @@ namespace Lab3_CRM
             if (!_fields.ContainsKey(name))
                 throw new KeyNotFoundException($"Пользовательского поля «{name}» нет.");
         }
+        public void CopyTo(IUsrFieldCol target)
+        {
+            if (target == null)
+                throw new System.ArgumentNullException(nameof(target));
+
+            foreach (DictionaryEntry field in _fields)
+            {
+                target.Add((string)field.Key);
+                target.Set((string)field.Key, (string)field.Value);
+            }
+        }
     }
 }
