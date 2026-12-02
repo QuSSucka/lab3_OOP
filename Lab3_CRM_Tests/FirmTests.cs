@@ -378,20 +378,22 @@ namespace Lab3_CRM_Tests
         }
 
         // Добавление null вместо контакта не принимается: ArgumentNullException,
-        // а у фирмы после неудачной попытки контактов не появляется.
+        // а количество контактов у фирмы после неудачной попытки не меняется.
         [TestMethod]
         public void Test13_AddNullContact_ThrowsArgumentNullException()
         {
-            // Arrange: фирма без контактов
+            // Arrange: фирма, у которой уже есть один контакт
             var firm = FirmFactory.Instance.Create("ООО Тест", "Казань", DateTime.Now);
             var contType = new ContType("Звонок");
+            firm.AddContact(new Contact(DateTime.Now, DateTime.Now.AddHours(1), "Позвонили", "Обсудили", contType));
+
+            int countBefore = firm.ContactsCount;
 
             // Act + Assert 1: попытка добавить null выбрасывает исключение
             Assert.ThrowsException<ArgumentNullException>(() => firm.AddContact(null));
 
-            // Assert 2: ни в одном подразделении контакта не появилось
-            Assert.AreEqual(0, firm.GetContactsByType(contType).Count);
-            Assert.IsFalse(firm.ExistContactType(contType));
+            // Assert 2: количество контактов не изменилось
+            Assert.AreEqual(countBefore, firm.ContactsCount);
         }
         // Контакт без типа создать нельзя: ArgumentNullException
         [TestMethod]

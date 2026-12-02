@@ -23,6 +23,7 @@ namespace Lab3_CRM
         public string OfcBossName { get { return _ofcBossName; } set { _ofcBossName = value; } }
         public string Tel { get { return _tel; } set { _tel = value; } }
         public string Email { get { return _email; } set { _email = value; } }
+        public int ContactsCount { get { return _conts.Count; } }
 
         // Тип подразделения задаётся только при создании и потом не меняется
         // (иначе обычный отдел можно было бы сделать вторым Основным).

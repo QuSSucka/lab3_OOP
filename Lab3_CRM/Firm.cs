@@ -151,7 +151,16 @@ namespace Lab3_CRM
         {
             return _sbFirms.Exists(s => s.ExistContactInPeriod(start, end));
         }
-
+        // Общее количество контактов фирмы (по всем её подразделениям)
+        public int ContactsCount
+        {
+            get
+            {
+                int count = 0;
+                _sbFirms.ForEach(s => count += s.ContactsCount);
+                return count;
+            }
+        }
         // ===== Пользовательские поля =====
 
         // Добавить поле с пустым значением. Поле уже есть — ArgumentException.
