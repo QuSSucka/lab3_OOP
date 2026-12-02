@@ -42,13 +42,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Contact.cs" />
-    <Compile Include="DictUsrFieldCol.cs" />
-    <Compile Include="HashUsrFieldCol.cs" />
     <Compile Include="IContactCol.cs" />
-    <Compile Include="ISbFirmCol.cs" />
-    <Compile Include="IUsrFieldCol.cs" />
     <Compile Include="ListContactCol.cs" />
-    <Compile Include="ListSbFirmCol.cs" />
     <Compile Include="ContType.cs" />
     <Compile Include="Firm.cs" />
     <Compile Include="FirmFactory.cs" />

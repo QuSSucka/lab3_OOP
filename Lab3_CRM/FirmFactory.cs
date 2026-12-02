@@ -57,8 +57,7 @@ namespace Lab3_CRM
         // Создание фирмы правильной структуры
         public Firm Create(string name, string town, DateTime dateIn)
         {
-            // Фирма с базовыми данными и пустыми контейнерами
-            Firm firm = new Firm(name, town, dateIn, CreateUsrFieldCol(), CreateSbFirmCol());
+            Firm firm = new Firm(name, town, dateIn);
 
             // 5 пользовательских полей с пустыми значениями
             foreach (var field in _flds)
@@ -70,20 +69,6 @@ namespace Lab3_CRM
             firm.AddSubFirm(new SubFirm(NameMain, _mainType));
 
             return firm;
-        }
-
-        // ЕДИНСТВЕННОЕ место, где выбирается способ хранения данных фирмы.
-        // Чтобы хранить поля не в Dictionary, а, например, в Hashtable,
-        // достаточно вернуть здесь другую реализацию интерфейса (или переопределить метод
-        // в классе-наследнике фабрики). Классы Firm и SubFirm при этом не меняются.
-        protected virtual IUsrFieldCol CreateUsrFieldCol()
-        {
-            return new DictUsrFieldCol();
-        }
-
-        protected virtual ISbFirmCol CreateSbFirmCol()
-        {
-            return new ListSbFirmCol();
-        }
+        }        
     }
 }

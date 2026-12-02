@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Lab3_CRM
 {
@@ -17,10 +16,9 @@ namespace Lab3_CRM
         private string _email;     // Почтовый адрес фирмы
         private string _web;       // URL-адрес сайта
 
-        // Контейнеры скрыты и заданы через интерфейсы: фирма не знает, как они устроены внутри,
-        // поэтому способ хранения можно сменить, не переписывая класс Firm.
-        private ISbFirmCol _sbFirms;
-        private IUsrFieldCol _usrFields;
+        // Подразделения и пользовательские поля хранит сама фирма.
+        private List<SubFirm> _sbFirms = new List<SubFirm>();
+        private Dictionary<string, string> _usrFields = new Dictionary<string, string>();
 
         public string Name { get { return _name; } set { _name = value; } }
         public string Country { get { return _country; } set { _country = value; } }
@@ -47,41 +45,54 @@ namespace Lab3_CRM
         // (AddSubFirm, GetMain, GetSbFirm, GetSbFirmByType, ExistContact...).
 
         // internal — фирму может создать только фабрика (FirmFactory) из этой же сборки.
-        // Фабрика же решает, какие реализации контейнеров использовать.
-        internal Firm(string name, string town, DateTime dateIn, IUsrFieldCol usrFields, ISbFirmCol sbFirms)
+        internal Firm(string name, string town, DateTime dateIn)
         {
-            if (usrFields == null) throw new ArgumentNullException(nameof(usrFields));
-            if (sbFirms == null) throw new ArgumentNullException(nameof(sbFirms));
-
             _name = name;
             _town = town;
             _dateIn = dateIn;
-            _usrFields = usrFields;
-            _sbFirms = sbFirms;
         }
 
         // ===== Подразделения =====
 
+        // null — ArgumentNullException; второе Основное — InvalidOperationException;
+        // подразделение с таким именем уже есть — ArgumentException.
         public void AddSubFirm(SubFirm subFirm)
         {
+            if (subFirm == null)
+                throw new ArgumentNullException(nameof(subFirm));
+            if (subFirm.IsMain() && _sbFirms.Exists(s => s.IsMain()))
+                throw new InvalidOperationException("У фирмы может быть только одно Основное подразделение.");
+            if (_sbFirms.Exists(s => s.Name == subFirm.Name))
+                throw new ArgumentException($"Подразделение «{subFirm.Name}» уже есть.", nameof(subFirm));
+
             _sbFirms.Add(subFirm);
         }
 
+        // Основное подразделение. Его нет — InvalidOperationException.
         public SubFirm GetMain()
         {
-            return _sbFirms.GetMain();
+            SubFirm main = _sbFirms.Find(s => s.IsMain());
+            if (main == null)
+                throw new InvalidOperationException("У фирмы нет Основного подразделения.");
+            return main;
         }
 
         // Подразделение по имени — сам объект, не копия. Нет такого — KeyNotFoundException.
         public SubFirm GetSbFirm(string name)
         {
-            return _sbFirms.GetByName(name);
+            SubFirm subFirm = _sbFirms.Find(s => s.Name == name);
+            if (subFirm == null)
+                throw new KeyNotFoundException($"Подразделения «{name}» нет.");
+            return subFirm;
         }
 
         // Подразделение по типу — сам объект, не копия. Нет такого — KeyNotFoundException.
         public SubFirm GetSbFirmByType(SbFirmType type)
         {
-            return _sbFirms.GetByType(type);
+            SubFirm subFirm = _sbFirms.Find(s => s.IsYourType(type));
+            if (subFirm == null)
+                throw new KeyNotFoundException($"Подразделения типа «{type?.Name}» нет.");
+            return subFirm;
         }
 
         // ===== Контакты =====
@@ -100,87 +111,82 @@ namespace Lab3_CRM
             if (contact == null) throw new ArgumentNullException(nameof(contact));
             if (type == null) throw new ArgumentNullException(nameof(type));
 
-            return _sbFirms.AddContact(contact, type);
+            List<SubFirm> targets = _sbFirms.FindAll(s => s.IsYourType(type));
+            targets.ForEach(s => s.AddContact(contact));
+            return targets.Count;
         }
 
         // Хранимый в фирме контакт, равный образцу по значению (копия, а не сам образец).
         // Ни в одном подразделении такого нет — KeyNotFoundException.
         public Contact GetContact(Contact sample)
         {
-            return _sbFirms.GetContact(sample);
+            SubFirm owner = _sbFirms.Find(s => s.ExistContact(sample));
+            if (owner == null)
+                throw new KeyNotFoundException("Такого контакта у фирмы нет.");
+            return owner.GetContact(sample);
         }
 
         // Все контакты фирмы заданного типа — из всех её подразделений.
         public IReadOnlyList<Contact> GetContactsByType(ContType type)
         {
-            return _sbFirms.GetContactsByType(type);
+            var result = new List<Contact>();
+            _sbFirms.ForEach(s => result.AddRange(s.GetContactsByType(type)));
+            return result.AsReadOnly();
         }
 
         // Есть ли такой контакт хотя бы в одном подразделении фирмы
         public bool ExistContact(Contact contact)
         {
-            return _sbFirms.ExistContact(contact);
+            return _sbFirms.Exists(s => s.ExistContact(contact));
         }
 
         // Есть ли хотя бы в одном подразделении контакт заданного типа
         public bool ExistContactType(ContType type)
         {
-            return _sbFirms.ExistContactType(type);
+            return _sbFirms.Exists(s => s.ExistContactType(type));
         }
 
         // Есть ли хотя бы в одном подразделении контакт, целиком попадающий в период
         public bool ExistContactInPeriod(DateTime start, DateTime end)
         {
-            return _sbFirms.ExistContactInPeriod(start, end);
+            return _sbFirms.Exists(s => s.ExistContactInPeriod(start, end));
         }
 
         // ===== Пользовательские поля =====
-        // Фирма передаёт работу контейнеру; при неверном обращении исключение
-        // выбрасывает контейнер, и оно уходит вызывающему коду (ошибки не скрываются).
 
+        // Добавить поле с пустым значением. Поле уже есть — ArgumentException.
         public void AddField(string fieldName)
         {
-            _usrFields.Add(fieldName);
+            _usrFields.Add(fieldName, "");
         }
 
         public bool ExistField(string fieldName)
         {
-            return _usrFields.Exist(fieldName);
+            return _usrFields.ContainsKey(fieldName);
         }
 
+        // Значение поля. Поля нет — KeyNotFoundException.
         public string GetField(string fieldName)
         {
-            return _usrFields.Get(fieldName);
+            return _usrFields[fieldName];
         }
 
+        // Изменить значение поля. Поля нет — KeyNotFoundException.
+        // (Индексатор Dictionary при записи молча создал бы новое поле, поэтому проверяем явно.)
         public void SetField(string fieldName, string value)
         {
-            _usrFields.Set(fieldName, value);
+            if (!_usrFields.ContainsKey(fieldName))
+                throw new KeyNotFoundException($"Пользовательского поля «{fieldName}» нет.");
+            _usrFields[fieldName] = value;
         }
 
+        // Переименовать поле с сохранением значения.
+        // Старого поля нет — KeyNotFoundException; новое имя занято — ArgumentException.
         public void RenameField(string oldName, string newName)
         {
-            _usrFields.Rename(oldName, newName);
-        }
-
-        // ===== Смена способа хранения =====
-        // Перенос данных выполняет старый контейнер (CopyTo); подмена происходит
-        // только после успешного переноса, иначе у фирмы остаётся прежний контейнер.
-
-        public void ChangeUsrFieldCol(IUsrFieldCol newCol)
-        {
-            if (newCol == null) throw new ArgumentNullException(nameof(newCol));
-
-            _usrFields.CopyTo(newCol);
-            _usrFields = newCol;
-        }
-
-        public void ChangeSbFirmCol(ISbFirmCol newCol)
-        {
-            if (newCol == null) throw new ArgumentNullException(nameof(newCol));
-
-            _sbFirms.CopyTo(newCol);
-            _sbFirms = newCol;
+            string value = _usrFields[oldName];
+            _usrFields.Add(newName, value);
+            _usrFields.Remove(oldName);   // старое удаляется только после успешного добавления
         }
     }
 }
