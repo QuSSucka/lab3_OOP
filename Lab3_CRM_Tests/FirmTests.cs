@@ -6,6 +6,7 @@ using System.Linq;
 
 namespace Lab3_CRM_Tests
 {
+
     // Обязательные тесты по заданию лабораторной работы №3.
     // Тесты пронумерованы: в обозревателе тестов они идут по порядку 01 → 11.
     // Каждый тест независим (создаёт свои фирмы), поэтому его можно запустить и отдельно.
@@ -13,6 +14,15 @@ namespace Lab3_CRM_Tests
     [TestClass]
     public class FirmTests
     {
+
+        // Тип Основного подразделения создаётся здесь, снаружи фабрики, и задаётся один раз
+        // на весь тестовый класс (фабрика одна на всю программу).
+        [ClassInitialize]
+        public static void ClassInit(TestContext context)
+        {
+            FirmFactory.Instance.SetMainType(new SbFirmType("Основное", true));
+        }
+
         [TestMethod]
         public void Test01_CreateFirm_WithMainSubFirm_And_5Fields()
         {
@@ -341,6 +351,31 @@ namespace Lab3_CRM_Tests
             // Assert 2: каждая фирма хранит свою копию, а не сам образец
             Assert.AreNotSame(template, firm1.GetContact(template));
             Assert.AreNotSame(firm1.GetContact(template), firm3.GetContact(template));
+        }
+        // Сразу после создания у любых двух фирм Основные подразделения одного и того же типа
+        // (тип один на всю программу — его хранит фабрика).
+        [TestMethod]
+        public void Test12_MainSubFirms_OfTwoFirms_HaveSameType()
+        {
+            // Arrange: фабрика создаёт две разные фирмы
+            var factory = FirmFactory.Instance;
+            var firm1 = factory.Create("Альфа", "Москва", DateTime.Now);
+            var firm2 = factory.Create("Бета", "Питер", DateTime.Now);
+
+            // Act: берём Основное подразделение каждой фирмы
+            var main1 = firm1.GetMain();
+            var main2 = firm2.GetMain();
+
+            Assert.AreSame(factory.MainType, main2.Tpy);
+            Assert.IsTrue(main2.Tpy.IsMain);
+
+            // Assert 3: это тип Основного подразделения из фабрики, и он помечен как Основной
+            Assert.AreSame(factory.MainType, main1.Tpy);
+            Assert.IsTrue(main1.Tpy.IsMain);
+
+            // Assert 4: подразделения признают друг друга своего типа
+            Assert.IsTrue(main1.IsYourType(main2.Tpy));
+            Assert.IsTrue(main2.IsYourType(main1.Tpy));
         }
     }
 }
