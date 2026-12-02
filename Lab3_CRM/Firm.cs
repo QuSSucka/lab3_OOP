@@ -160,17 +160,20 @@ namespace Lab3_CRM
             _usrFields.Add(fieldName, "");
         }
 
-        public bool ExistField(string fieldName)
-        {
-            return _usrFields.ContainsKey(fieldName);
-        }
+        
 
         // Значение поля. Поля нет — KeyNotFoundException.
         public string GetField(string fieldName)
         {
             return _usrFields[fieldName];
         }
-
+        // Равно ли значение пользовательского поля заданному.
+        // Если такого поля у фирмы нет — false (фирма просто не подходит под условие).
+        public bool IsFieldEqual(string fieldName, string value)
+        {
+            string current;
+            return _usrFields.TryGetValue(fieldName, out current) && current == value;
+        }
         // Изменить значение поля. Поля нет — KeyNotFoundException.
         // (Индексатор Dictionary при записи молча создал бы новое поле, поэтому проверяем явно.)
         public void SetField(string fieldName, string value)

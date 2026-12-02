@@ -40,7 +40,7 @@ namespace Lab3_CRM
         // Фильтр по значению одного пользовательского поля
         public List<Firm> FilterByField(string fieldName, string value)
         {
-            return _firms.Where(f => f.ExistField(fieldName) && f.GetField(fieldName) == value).ToList();
+            return _firms.Where(f => f.IsFieldEqual(fieldName, value)).ToList();
         }
 
         // Фильтр по значениям нескольких пользовательских полей одновременно:
@@ -50,8 +50,7 @@ namespace Lab3_CRM
             if (conditions == null)
                 throw new ArgumentNullException(nameof(conditions));
 
-            return _firms.Where(f => conditions.All(c =>
-                f.ExistField(c.Key) && f.GetField(c.Key) == c.Value)).ToList();
+            return _firms.Where(f => conditions.All(c => f.IsFieldEqual(c.Key, c.Value))).ToList();
         }
 
         // Фильтр по наличию контакта заданного типа

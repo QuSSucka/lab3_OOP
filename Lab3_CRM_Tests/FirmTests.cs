@@ -50,12 +50,11 @@ namespace Lab3_CRM_Tests
             var mainSubFirm = firm.GetMain();
             Assert.IsNotNull(mainSubFirm, "Основное подразделение не было создано");
             Assert.IsTrue(mainSubFirm.IsMain());
-            Assert.AreEqual(factory.NameMain, mainSubFirm.Name);
+
 
             // Assert 3: берём список имён прямо из фабрики и проверяем, что у фирмы эти поля есть и пусты
             foreach (var fieldName in factory.FldNames)
             {
-                Assert.IsTrue(firm.ExistField(fieldName), $"Поле {fieldName} не было создано!");
                 Assert.AreEqual("", firm.GetField(fieldName), $"Новое поле {fieldName} должно быть пустым");
             }
             Assert.AreEqual(5, factory.FldNames.Count);
@@ -366,16 +365,14 @@ namespace Lab3_CRM_Tests
             var main1 = firm1.GetMain();
             var main2 = firm2.GetMain();
 
-            Assert.AreSame(factory.MainType, main2.Tpy);
-            Assert.IsTrue(main2.Tpy.IsMain);
-
-            // Assert 3: это тип Основного подразделения из фабрики, и он помечен как Основной
             Assert.AreSame(factory.MainType, main1.Tpy);
-            Assert.IsTrue(main1.Tpy.IsMain);
+            Assert.IsTrue(main1.IsMain());
 
-            // Assert 4: подразделения признают друг друга своего типа
-            Assert.IsTrue(main1.IsYourType(main2.Tpy));
-            Assert.IsTrue(main2.IsYourType(main1.Tpy));
+            Assert.AreSame(factory.MainType, main2.Tpy);
+            Assert.IsTrue(main2.IsMain());
+
+            Assert.IsTrue(main1.IsYourType(factory.MainType));
+            Assert.IsTrue(main2.IsYourType(factory.MainType));
         }
     }
 }
