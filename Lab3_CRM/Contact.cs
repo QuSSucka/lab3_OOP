@@ -10,6 +10,8 @@ namespace Lab3_CRM
         private readonly string _dataInfo;
         private readonly ContType _tpy;
 
+
+
         public DateTime BeginDt { get { return _beginDt; } }
         public DateTime EndDt { get { return _endDt; } }
         public string Descr { get { return _descr; } }
@@ -18,6 +20,8 @@ namespace Lab3_CRM
 
         public Contact(DateTime beginDt, DateTime endDt, string descr, string dataInfo, ContType tpy)
         {
+            if (tpy == null) throw new ArgumentNullException(nameof(tpy));
+
             _beginDt = beginDt;
             _endDt = endDt;
             _descr = descr;

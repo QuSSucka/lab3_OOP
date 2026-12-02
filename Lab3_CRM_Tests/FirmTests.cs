@@ -134,6 +134,8 @@ namespace Lab3_CRM_Tests
             // Assert: объекты разные (фирма хранит свою копию), а суть одна
             Assert.AreNotSame(contact, stored);
             Assert.AreEqual(contact, stored);
+
+            
         }
 
         // Клонирование и переопределённые операции == и != (сравнение по значениям полей)
@@ -373,6 +375,30 @@ namespace Lab3_CRM_Tests
 
             Assert.IsTrue(main1.IsYourType(factory.MainType));
             Assert.IsTrue(main2.IsYourType(factory.MainType));
+        }
+
+        // Добавление null вместо контакта не принимается: ArgumentNullException,
+        // а у фирмы после неудачной попытки контактов не появляется.
+        [TestMethod]
+        public void Test13_AddNullContact_ThrowsArgumentNullException()
+        {
+            // Arrange: фирма без контактов
+            var firm = FirmFactory.Instance.Create("ООО Тест", "Казань", DateTime.Now);
+            var contType = new ContType("Звонок");
+
+            // Act + Assert 1: попытка добавить null выбрасывает исключение
+            Assert.ThrowsException<ArgumentNullException>(() => firm.AddContact(null));
+
+            // Assert 2: ни в одном подразделении контакта не появилось
+            Assert.AreEqual(0, firm.GetContactsByType(contType).Count);
+            Assert.IsFalse(firm.ExistContactType(contType));
+        }
+        // Контакт без типа создать нельзя: ArgumentNullException
+        [TestMethod]
+        public void Test14_CreateContact_WithNullType_ThrowsArgumentNullException()
+        {
+            Assert.ThrowsException<ArgumentNullException>(
+                () => new Contact(DateTime.Now, DateTime.Now, "Описание", "Данные", null));
         }
     }
 }
