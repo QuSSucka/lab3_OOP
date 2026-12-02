@@ -19,8 +19,8 @@ namespace Lab3_CRM
 
         // Контейнеры скрыты и заданы через интерфейсы: фирма не знает, как они устроены внутри,
         // поэтому способ хранения можно сменить, не переписывая класс Firm.
-        private readonly ISbFirmCol _sbFirms;
-        private readonly IUsrFieldCol _usrFields;
+        private ISbFirmCol _sbFirms;
+        private IUsrFieldCol _usrFields;
 
         public string Name { get { return _name; } set { _name = value; } }
         public string Country { get { return _country; } set { _country = value; } }
@@ -176,6 +176,29 @@ namespace Lab3_CRM
         public void RenameField(string oldName, string newName)
         {
             _usrFields.Rename(oldName, newName);
+        }
+
+        public void ChangeUsrFieldCol(IUsrFieldCol newCol)
+        {
+            if (newCol == null) throw new ArgumentNullException(nameof(newCol));
+
+            foreach (var name in _usrFields.Names.ToList())
+            {
+                newCol.Add(name);
+                newCol.Set(name, _usrFields.Get(name));
+            }
+            _usrFields = newCol;
+        }
+
+        public void ChangeSbFirmCol(ISbFirmCol newCol)
+        {
+            if (newCol == null) throw new ArgumentNullException(nameof(newCol));
+
+            foreach (var subFirm in _sbFirms.Items.ToList())
+            {
+                newCol.Add(subFirm);
+            }
+            _sbFirms = newCol;
         }
     }
 }
