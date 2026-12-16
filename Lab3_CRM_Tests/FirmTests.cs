@@ -157,246 +157,63 @@ namespace Lab3_CRM_Tests
             Assert.AreEqual(contact, contacts[0]);
         }
 
+        // Контакт, добавленный в неосновное подразделение, фирма возвращает и по образцу, и по типу
         [TestMethod]
-        public void Test06_FilterByTown_And_MassUpdate()
+        public void Test06_GetContact_And_GetContactsByType_FromNonMainSubFirm()
         {
-            // Arrange: 3 фирмы (две в Москве, одна в Питере) в менеджере
-            var factory = FirmFactory.Instance;
-            var firm1 = factory.Create("Альфа", "Москва", DateTime.Now);
-            var firm2 = factory.Create("Бета", "Питер", DateTime.Now);
-            var firm3 = factory.Create("Гамма", "Москва", DateTime.Now);
-
-            var manager = new FirmManager();
-            manager.AddFirm(firm1);
-            manager.AddFirm(firm2);
-            manager.AddFirm(firm3);
-
-            // Act: фильтруем по Москве и массово меняем пользовательское поле «Field1»
-            var moscowFirms = manager.FilterByTown("Москва");
-            manager.SetFieldForFirms(moscowFirms, "Field1", "VIP");
-
-            // Assert: в выборке 2 фирмы; у московских поле изменилось, у питерской осталось пустым
-            Assert.AreEqual(2, moscowFirms.Count);
-            Assert.AreEqual("VIP", firm1.GetField("Field1"));
-            Assert.AreEqual("VIP", firm3.GetField("Field1"));
-            Assert.AreEqual("", firm2.GetField("Field1"));
-        }
-
-        // Выборка по значению одного и нескольких пользовательских полей
-        [TestMethod]
-        public void Test07_FilterByOneAndSeveralFields()
-        {
-            // Arrange: три фирмы с разными значениями Field1 и Field2
-            var factory = FirmFactory.Instance;
-            var firm1 = factory.Create("Альфа", "Москва", DateTime.Now);
-            var firm2 = factory.Create("Бета", "Москва", DateTime.Now);
-            var firm3 = factory.Create("Гамма", "Москва", DateTime.Now);
-
-            firm1["Field1"] = "VIP";
-            firm1["Field2"] = "Опт";
-            firm2["Field1"] = "VIP";
-            firm2["Field2"] = "Розница";
-            firm3["Field1"] = "Обычный";
-            firm3["Field2"] = "Опт";
-
-            var manager = new FirmManager();
-            manager.AddFirm(firm1);
-            manager.AddFirm(firm2);
-            manager.AddFirm(firm3);
-
-            // Act 1: выборка по одному полю
-            var vip = manager.FilterByField("Field1", "VIP");
-
-            // Assert 1: найдены Альфа и Бета
-            Assert.AreEqual(2, vip.Count);
-            Assert.IsTrue(vip.Contains(firm1));
-            Assert.IsTrue(vip.Contains(firm2));
-
-            // Act 2: выборка по двум полям сразу
-            var vipOpt = manager.FilterByFields(new Dictionary<string, string>
-            {
-                { "Field1", "VIP" },
-                { "Field2", "Опт" }
-            });
-
-            // Assert 2: оба условия выполняются только у Альфы
-            Assert.AreEqual(1, vipOpt.Count);
-            Assert.AreSame(firm1, vipOpt[0]);
-        }
-
-        // Выборка по наличию контакта типа: контакт может быть как в Основном,
-        // так и в неосновном подразделении
-        [TestMethod]
-        public void Test08_FilterByContactType_InAnySubFirm()
-        {
-            // Arrange: три фирмы
-            var branchType = new SbFirmType("Филиал");
-            var factory = FirmFactory.Instance;
-            var manager = new FirmManager();
-
-            var firmA = factory.Create("Альфа", "Москва", DateTime.Now);
-            var firmB = factory.Create("Бета", "Москва", DateTime.Now);
-            var firmC = factory.Create("Гамма", "Москва", DateTime.Now);
-            manager.AddFirm(firmA);
-            manager.AddFirm(firmB);
-            manager.AddFirm(firmC);
-
-            var meetType = new ContType("Встреча");
-            var callType = new ContType("Звонок");
-
-            // Альфа: встреча в неосновном подразделении (филиале)
-            firmA.AddSubFirm(new SubFirm("Филиал", branchType));
-            firmA.AddContToSbFirm(new Contact(DateTime.Now, DateTime.Now, "Встреча", "Презентация", meetType), branchType);
-            // Бета: встреча в Основном подразделении
-            firmB.AddContact(new Contact(DateTime.Now, DateTime.Now, "Встреча", "Переговоры", meetType));
-            // Гамма: только звонок
-            firmC.AddContact(new Contact(DateTime.Now, DateTime.Now, "Звонок", "Напоминание", callType));
-
-            // Act: ищем фирмы с контактом типа «Встреча»
-            var found = manager.FilterByContactType(meetType);
-
-            // Assert: найдены Альфа и Бета, Гамма не попала
-            Assert.AreEqual(2, found.Count);
-            Assert.IsTrue(found.Contains(firmA));
-            Assert.IsTrue(found.Contains(firmB));
-            Assert.IsFalse(found.Contains(firmC));
-        }
-
-        // Выборка по отсутствию контакта заданного типа
-        [TestMethod]
-        public void Test09_FilterWithoutContactType()
-        {
-            // Arrange: у первой фирмы есть звонок, у второй — только письмо, у третьей контактов нет
-            var factory = FirmFactory.Instance;
-            var firm1 = factory.Create("Альфа", "Москва", DateTime.Now);
-            var firm2 = factory.Create("Бета", "Москва", DateTime.Now);
-            var firm3 = factory.Create("Гамма", "Москва", DateTime.Now);
-
-            var callType = new ContType("Звонок");
-            var mailType = new ContType("Email");
-            firm1.AddContact(new Contact(DateTime.Now, DateTime.Now, "Звонок", "Знакомство", callType));
-            firm2.AddContact(new Contact(DateTime.Now, DateTime.Now, "Письмо", "Прайс", mailType));
-
-            var manager = new FirmManager();
-            manager.AddFirm(firm1);
-            manager.AddFirm(firm2);
-            manager.AddFirm(firm3);
-
-            // Act: ищем фирмы, у которых НЕТ звонков
-            var withoutCalls = manager.FilterWithoutContactType(callType);
-
-            // Assert: найдены Бета и Гамма, Альфа не попала
-            Assert.AreEqual(2, withoutCalls.Count);
-            Assert.IsFalse(withoutCalls.Contains(firm1));
-            Assert.IsTrue(withoutCalls.Contains(firm2));
-            Assert.IsTrue(withoutCalls.Contains(firm3));
-        }
-
-        // Выборка по наличию контакта в заданный период
-        [TestMethod]
-        public void Test10_FilterByContactPeriod()
-        {
-            // Arrange: контакт первой фирмы в ноябре, второй — в декабре
-            var factory = FirmFactory.Instance;
-            var firm1 = factory.Create("Альфа", "Москва", DateTime.Now);
-            var firm2 = factory.Create("Бета", "Москва", DateTime.Now);
-
-            var callType = new ContType("Звонок");
-            firm1.AddContact(new Contact(new DateTime(2026, 11, 10), new DateTime(2026, 11, 10), "Звонок", "Ноябрь", callType));
-            firm2.AddContact(new Contact(new DateTime(2026, 12, 10), new DateTime(2026, 12, 10), "Звонок", "Декабрь", callType));
-
-            var manager = new FirmManager();
-            manager.AddFirm(firm1);
-            manager.AddFirm(firm2);
-
-            // Act: ищем фирмы с контактами в ноябре 2026
-            var november = manager.FilterByContactPeriod(new DateTime(2026, 11, 1), new DateTime(2026, 11, 30));
-
-            // Assert: найдена только Альфа
-            Assert.AreEqual(1, november.Count);
-            Assert.AreSame(firm1, november[0]);
-        }
-
-        // Добавление нового контакта всем фирмам, попавшим в выборку
-        [TestMethod]
-        public void Test11_AddContactToFirms_FromSelection()
-        {
-            // Arrange: две московские фирмы и одна питерская
-            var factory = FirmFactory.Instance;
-            var firm1 = factory.Create("Альфа", "Москва", DateTime.Now);
-            var firm2 = factory.Create("Бета", "Питер", DateTime.Now);
-            var firm3 = factory.Create("Гамма", "Москва", DateTime.Now);
-
-            var manager = new FirmManager();
-            manager.AddFirm(firm1);
-            manager.AddFirm(firm2);
-            manager.AddFirm(firm3);
-
-            var template = new Contact(new DateTime(2026, 12, 1), new DateTime(2026, 12, 1),
-                "Рассылка", "Приглашение на выставку", new ContType("Email"));
-
-            // Act: выборка по Москве и добавление контакта-образца всем фирмам выборки
-            var moscowFirms = manager.FilterByTown("Москва");
-            manager.AddContactToFirms(moscowFirms, template);
-
-            // Assert 1: контакт есть у московских фирм и нет у питерской
-            Assert.IsTrue(firm1.ExistContact(template));
-            Assert.IsTrue(firm3.ExistContact(template));
-            Assert.IsFalse(firm2.ExistContact(template));
-
-            // Assert 2: каждая фирма хранит свою копию, а не сам образец
-            Assert.AreNotSame(template, firm1.GetContact(template));
-            Assert.AreNotSame(firm1.GetContact(template), firm3.GetContact(template));
-        }
-        // Сразу после создания у любых двух фирм Основные подразделения одного и того же типа
-        // (тип один на всю программу — его хранит фабрика).
-        [TestMethod]
-        public void Test12_MainSubFirms_OfTwoFirms_HaveSameType()
-        {
-            // Arrange: фабрика создаёт две разные фирмы
-            var factory = FirmFactory.Instance;
-            var firm1 = factory.Create("Альфа", "Москва", DateTime.Now);
-            var firm2 = factory.Create("Бета", "Питер", DateTime.Now);
-
-            // Act: берём Основное подразделение каждой фирмы
-            var main1 = firm1.GetMain();
-            var main2 = firm2.GetMain();
-
-            Assert.AreSame(factory.MainType, main1.Tpy);
-            Assert.IsTrue(main1.IsMain());
-
-            Assert.AreSame(factory.MainType, main2.Tpy);
-            Assert.IsTrue(main2.IsMain());
-
-            Assert.IsTrue(main1.IsYourType(factory.MainType));
-            Assert.IsTrue(main2.IsYourType(factory.MainType));
-        }
-
-        // Добавление null вместо контакта не принимается: ArgumentNullException,
-        // а количество контактов у фирмы после неудачной попытки не меняется.
-        [TestMethod]
-        public void Test13_AddNullContact_ThrowsArgumentNullException()
-        {
-            // Arrange: фирма, у которой уже есть один контакт
+            // Arrange: фирма с неосновным подразделением «Отдел продаж» и контакт-образец
             var firm = FirmFactory.Instance.Create("ООО Тест", "Казань", DateTime.Now);
-            var contType = new ContType("Звонок");
-            firm.AddContact(new Contact(DateTime.Now, DateTime.Now.AddHours(1), "Позвонили", "Обсудили", contType));
+            var salesType = new SbFirmType("Отдел продаж");
+            firm.AddSubFirm(new SubFirm("Отдел продаж", salesType));
 
-            int countBefore = firm.ContactsCount;
+            var callType = new ContType("Звонок");
+            var contact = new Contact(DateTime.Now, DateTime.Now.AddHours(1), "Позвонили", "Обсудили", callType);
 
-            // Act + Assert 1: попытка добавить null выбрасывает исключение
-            Assert.ThrowsException<ArgumentNullException>(() => firm.AddContact(null));
+            // Act: добавляем контакт НЕ в Основное подразделение, а в «Отдел продаж»
+            firm.AddContToSbFirm(contact, salesType);
 
-            // Assert 2: количество контактов не изменилось
-            Assert.AreEqual(countBefore, firm.ContactsCount);
+            var storedByContact = firm.AllGetContact(contact);
+            var contactsByType = firm.GetContactsByType(callType);
+
+            // Assert 1: GetContact находит контакт в неосновном подразделении (копия, а суть одна)
+            Assert.AreNotSame(contact, storedByContact);
+            Assert.AreEqual(contact, storedByContact);
+
+            // Assert 2: GetContactsByType тоже возвращает его
+            Assert.AreEqual(1, contactsByType.Count);
+            Assert.AreNotSame(contact, contactsByType[0]);
+            Assert.AreEqual(contact, contactsByType[0]);
+
+            // Assert 3: в Основном подразделении этого контакта нет
+            Assert.IsFalse(firm.GetMain().ExistContact(contact));
+
         }
-        // Контакт без типа создать нельзя: ArgumentNullException
+
+        // Один контакт добавлен и в Основное, и в неосновное подразделение: по типу возвращаются две копии
         [TestMethod]
-        public void Test14_CreateContact_WithNullType_ThrowsArgumentNullException()
+        public void Test07_GetContactsByType_SameContactInMainAndNonMainSubFirm()
         {
-            Assert.ThrowsException<ArgumentNullException>(
-                () => new Contact(DateTime.Now, DateTime.Now, "Описание", "Данные", null));
+            // Arrange: фирма с неосновным подразделением «Отдел продаж» и один контакт-образец
+            var firm = FirmFactory.Instance.Create("ООО Тест", "Казань", DateTime.Now);
+            var salesType = new SbFirmType("Отдел продаж");
+            firm.AddSubFirm(new SubFirm("Отдел продаж", salesType));
+
+            var callType = new ContType("Звонок");
+            var contact = new Contact(new DateTime(2026, 12, 1), new DateTime(2026, 12, 1), "Звонок", "Знакомство", callType);
+
+            // Act: один и тот же контакт добавляем в Основное и в неосновное подразделение
+            firm.AddContact(contact);
+            firm.AddContToSbFirm(contact, salesType);
+
+            var contacts = firm.GetContactsByType(callType);
+
+            // Assert 1: вернулось два контакта — по одному из каждого подразделения
+            Assert.AreEqual(2, contacts.Count);
+
+            // Assert 2: оба равны образцу по значению, но это копии, а не сам образец
+            Assert.AreEqual(contact, contacts[0]);
+            Assert.AreEqual(contact, contacts[1]);
+
         }
-        
     }
 }

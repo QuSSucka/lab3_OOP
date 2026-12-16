@@ -116,9 +116,16 @@ namespace Lab3_CRM
             return targets.Count;
         }
 
-        // Хранимый в фирме контакт, равный образцу по значению (копия, а не сам образец).
-        // Ни в одном подразделении такого нет — KeyNotFoundException.
+        // Хранимый в Основном подразделении контакт, равный образцу по значению (копия, а не сам образец).
+        // В Основном подразделении такого нет — KeyNotFoundException.
         public Contact GetContact(Contact sample)
+        {
+            return GetMain().GetContact(sample);
+        }
+
+        // Хранимый в фирме контакт, равный образцу по значению, — ищется во ВСЕХ подразделениях
+        // (копия, а не сам образец). Ни в одном подразделении такого нет — KeyNotFoundException.
+        public Contact AllGetContact(Contact sample)
         {
             SubFirm owner = _sbFirms.Find(s => s.ExistContact(sample));
             if (owner == null)
