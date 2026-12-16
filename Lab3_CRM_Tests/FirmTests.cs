@@ -402,5 +402,45 @@ namespace Lab3_CRM_Tests
             Assert.ThrowsException<ArgumentNullException>(
                 () => new Contact(DateTime.Now, DateTime.Now, "Описание", "Данные", null));
         }
+        // Запрос контактов по типу возвращает список ВСЕХ контактов этого типа — из всех подразделений
+        [TestMethod]
+        public void Test15_GetContactsByType_ReturnsAllContactsOfThatType()
+        {
+            // Arrange: фирма с Основным подразделением и филиалом, два типа контактов
+            var firm = FirmFactory.Instance.Create("ООО Тест", "Казань", DateTime.Now);
+            var branchType = new SbFirmType("Филиал");
+            firm.AddSubFirm(new SubFirm("Филиал", branchType));
+
+            var callType = new ContType("Звонок");
+            var mailType = new ContType("Email");
+
+            var call1 = new Contact(new DateTime(2026, 12, 1), new DateTime(2026, 12, 1), "Звонок 1", "Знакомство", callType);
+            var call2 = new Contact(new DateTime(2026, 12, 2), new DateTime(2026, 12, 2), "Звонок 2", "Уточнение", callType);
+            var call3 = new Contact(new DateTime(2026, 12, 3), new DateTime(2026, 12, 3), "Звонок 3", "Договор", callType);
+            var mail = new Contact(new DateTime(2026, 12, 4), new DateTime(2026, 12, 4), "Письмо", "Прайс", mailType);
+
+            firm.AddContact(call1);                      // в Основное подразделение
+            firm.AddContact(call2);                      // в Основное подразделение
+            firm.AddContToSbFirm(call3, branchType);     // в филиал
+            firm.AddContact(mail);                       // другой тип, в Основное
+
+            // Act: запрашиваем у фирмы все контакты типа «Звонок»
+            var calls = firm.GetContactsByType(callType);
+
+            // Assert 1: вернулись все три звонка (из Основного подразделения и из филиала)
+            Assert.AreEqual(3, calls.Count);
+            Assert.IsTrue(calls.Contains(call1));
+            Assert.IsTrue(calls.Contains(call2));
+            Assert.IsTrue(calls.Contains(call3));
+
+            // Assert 2: контакт другого типа в список не попал
+            Assert.IsFalse(calls.Contains(mail));
+
+            // Assert 3: фирма отдаёт свои копии, а не сами образцы (как в Test04)
+            Assert.AreNotSame(call1, calls.First(c => c == call1));
+
+            // Assert 4: по типу, контактов которого нет, возвращается пустой список
+            Assert.AreEqual(0, firm.GetContactsByType(new ContType("Встреча")).Count);
+        }
     }
 }
