@@ -127,11 +127,11 @@ namespace Lab3_CRM
         }
 
         // Все контакты фирмы заданного типа — из всех её подразделений.
-        public IReadOnlyList<Contact> GetContactsByType(ContType type)
+        public List<Contact> GetContactsByType(ContType type)
         {
             var result = new List<Contact>();
             _sbFirms.ForEach(s => result.AddRange(s.GetContactsByType(type)));
-            return result.AsReadOnly();
+            return result;
         }
 
         // Есть ли такой контакт хотя бы в одном подразделении фирмы
